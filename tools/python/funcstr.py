@@ -4,7 +4,7 @@
 # As a module: funcstr.strings_by_func(data, got, funcs) -> {func: [s1, s2, ...]}
 import sys, re
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
-DEC = 0x1143bc
+DEC = 0x145cf0
 
 
 def dec(data, a):

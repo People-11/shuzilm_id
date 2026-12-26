@@ -22,7 +22,7 @@ public class Harness {
     final DvmObject<?> ctx;
     long base;
     java.util.Map<String, java.util.Map<String, Object>> prefFiles;
-    static final java.util.Set<Long> dumpStr = new java.util.HashSet<>(java.util.List.of(0x147214L));
+    static final java.util.Set<Long> dumpStr = new java.util.HashSet<>(java.util.List.of(0x1806e4L));
 
     /** FNTRACE=<file of function starts, from elf.py funcs>: logs every entry into a libdu function with x0..x2. */
     void hookFunctions(PrintStream trace) {
@@ -36,7 +36,7 @@ public class Harness {
                         trace.printf("FN %#x x0=%#x x1=%#x x2=%#x lr=%#x%n", off,
                                 be.reg_read(unicorn.Arm64Const.UC_ARM64_REG_X0).longValue(), be.reg_read(unicorn.Arm64Const.UC_ARM64_REG_X1).longValue(),
                                 be.reg_read(unicorn.Arm64Const.UC_ARM64_REG_X2).longValue(), be.reg_read(unicorn.Arm64Const.UC_ARM64_REG_LR).longValue() - base);
-                        if (off == 0x136838) { // arg11 (int* status) is the 3rd stack arg; log every write to it
+                        if (off == 0x16f010) { // arg11 (int* status) is the 3rd stack arg; log every write to it
                             long sp = be.reg_read(unicorn.Arm64Const.UC_ARM64_REG_SP).longValue();
                             long st = java.nio.ByteBuffer.wrap(be.mem_read(sp + 16, 8)).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong();
                             trace.printf("   status@%#x%n", st);
@@ -58,7 +58,7 @@ public class Harness {
                 }
                 @Override public void onAttach(com.github.unidbg.arm.backend.UnHook u) { }
                 @Override public void detach() { }
-            }, base, base + 0x1b7000, null);
+            }, base, base + 0x1f3000, null);
         } catch (Exception e) { throw new RuntimeException(e); }
     }
 
@@ -76,6 +76,26 @@ public class Harness {
         br = new Bridge(vm, trace);
         vm.setJni(br.asJni());
         vm.setVerbose(false);
+        // unidbg 0.9.9 leaves CallDoubleMethodV (JNIEnv slot 59) unimplemented; the 16.7.5 libdu reads Location with it.
+        // Route it to the Bridge handlers ("cls->name+sig", no-arg getters), default 0.0
+        com.github.unidbg.pointer.UnidbgPointer fnTable = ((com.github.unidbg.pointer.UnidbgPointer) vm.getJNIEnv()).getPointer(0);
+        fnTable.setPointer(59 * 8, emu.getSvcMemory().registerSvc(new com.github.unidbg.arm.Arm64Svc() {
+            @Override public long handle(com.github.unidbg.Emulator<?> e) {
+                com.github.unidbg.arm.context.RegisterContext c = e.getContext();
+                DvmObject<?> o = vm.getObject(c.getPointerArg(1).toIntPeer());
+                double r = 0;
+                try {
+                    java.lang.reflect.Method gm = DvmClass.class.getDeclaredMethod("getMethod", int.class); gm.setAccessible(true);
+                    DvmMethod m = (DvmMethod) gm.invoke(o.getObjectType(), c.getPointerArg(2).toIntPeer());
+                    String sig = o.getObjectType().getClassName() + "->" + m.getMethodName() + m.getArgs();
+                    Bridge.Handler hd = br.handlers.get(sig);
+                    if (hd != null) r = ((Number) hd.handle(o, new Object[0])).doubleValue();
+                    trace.println("CALL " + sig + " on " + o + " => " + r + (hd == null ? " (default)" : ""));
+                } catch (Exception ex) { trace.println("CallDoubleMethodV failed: " + ex); }
+                e.getBackend().reg_write(unicorn.Arm64Const.UC_ARM64_REG_D0, Double.doubleToRawLongBits(r));
+                return Double.doubleToRawLongBits(r);
+            }
+        }));
         ctx = vm.resolveClass("android/content/Context").newObject("ctx");
         AndroidFakes.install(this);
         if (System.getenv("RICH") != null) RichFakes.install(this);
@@ -98,7 +118,7 @@ public class Harness {
             }, base + off, base + off, null);
         }
         // compress(dest, &destLen, src, srcLen) at these callsites: dump input, then output right after the call returns
-        for (long cs : new long[]{0xe53d4, 0xe7fac}) {
+        for (long cs : new long[]{0x117f10}) {
             final long[] saved = new long[2];
             emu.getBackend().hook_add_new(new com.github.unidbg.arm.backend.CodeHook() {
                 @Override public void hook(com.github.unidbg.arm.backend.Backend be, long address, int size, Object user) {
@@ -117,7 +137,7 @@ public class Harness {
                 @Override public void detach() { }
             }, base + cs, base + cs + 4, null);
         }
-        // NS3=281 : overwrite the last 3 digits of the 2cO time string as sub_14b500 receives it (they pick the field-encoding parameter)
+        // NS3=281 : overwrite the last 3 digits of the 2cO time string as sub_184e04 receives it (they pick the field-encoding parameter)
         // NSEC=42 : replace the whole nanosecond part instead (libdu prints it unpadded, so short values move the '.')
         if (System.getenv("NS3") != null || System.getenv("NSEC") != null) {
             byte[] ns3 = System.getenv().getOrDefault("NS3", "").getBytes(StandardCharsets.ISO_8859_1);
@@ -132,7 +152,7 @@ public class Harness {
                 }
                 @Override public void onAttach(com.github.unidbg.arm.backend.UnHook u) { }
                 @Override public void detach() { }
-            }, base + 0x14b500, base + 0x14b500, null);
+            }, base + 0x184e04, base + 0x184e04, null);
         }
         if (System.getenv("WATCH") != null) for (String o : System.getenv("WATCH").split(",")) {
             long addr = Long.decode(o);
@@ -145,7 +165,7 @@ public class Harness {
             }, addr, addr + 3, null);
         }
         if (System.getenv("PATCH_KEYCHECK") != null) // movn x0,#0 ; ret  -> apiKey format check always "valid"
-            emu.getBackend().mem_write(base + 0x147214, new byte[]{0x00, 0x00, (byte) 0x80, (byte) 0x92, (byte) 0xc0, 0x03, 0x5f, (byte) 0xd6});
+            emu.getBackend().mem_write(base + 0x1806e4, new byte[]{0x00, 0x00, (byte) 0x80, (byte) 0x92, (byte) 0xc0, 0x03, 0x5f, (byte) 0xd6});
         dm.callJNI_OnLoad(emu);
         if (System.getenv("NATIVES") != null) // what JNI_OnLoad registered: class, name+signature -> offset
             for (String c : new String[]{"cn/shuzilm/core/DUHelper", "cn/shuzilm/core/Main", "cn/shuzilm/core/AIClient"}) try {
@@ -193,7 +213,7 @@ public class Harness {
         if (System.getenv("KEEPFS") == null) wipe(new File("target/rootfs")); // SDK caches IDs on "sdcard"; start each run as a fresh install
         PrintStream trace = new PrintStream(new FileOutputStream("trace.log"), true, StandardCharsets.UTF_8);
         Harness h = new Harness(new File(args.length > 0 ? args[0] : "../../sample/libdu.so"), trace);
-        if (System.getenv("FUNCTEST") != null) { // FUNCTEST="0xdf720:abc,0xdf720:0123" -> call fn(char* buf) in place, print buf
+        if (System.getenv("FUNCTEST") != null) { // FUNCTEST="0x110898:abc,0x110898:0123" -> call fn(char* buf) in place, print buf
             com.github.unidbg.Module mod = h.emu.getMemory().findModule("libdu.so");
             for (String spec : System.getenv("FUNCTEST").split(",")) {
                 String[] p = spec.split(":", 2);
@@ -208,7 +228,7 @@ public class Harness {
         if (System.getenv("KEYTABLE") != null) {
             com.github.unidbg.Module mod = h.emu.getMemory().findModule("libdu.so");
             for (int i = 0; i <= 24; i++) {
-                Number p = mod.callFunction(h.emu, 0x142594, i);
+                Number p = mod.callFunction(h.emu, 0x17b9f0, i);
                 long ptr = p.longValue();
                 System.out.println("KEY[" + i + "]=" + (ptr == 0 ? "null" : Emu.cstr(h.emu.getBackend(), ptr)));
             }
@@ -238,7 +258,7 @@ public class Harness {
             String[] cs = c.split("[|]", -1);
             Object[] ca = new Object[cs.length];
             ca[0] = h.ctx;
-            for (int i = 1; i < cs.length; i++) ca[i] = cs[i].startsWith("i:") ? (Object) Integer.parseInt(cs[i].substring(2)) : new StringObject(h.vm, cs[i]);
+            for (int i = 1; i < cs.length; i++) ca[i] = cs[i].equals("null") ? null : cs[i].startsWith("i:") ? (Object) Integer.parseInt(cs[i].substring(2)) : new StringObject(h.vm, cs[i]);
             trace.println("==== CALL " + c + " ====");
             Object r = cs[0].endsWith(")V") ? null : cls.callStaticJniMethodObject(h.emu, cs[0], ca);
             if (cs[0].endsWith(")V")) cls.callStaticJniMethod(h.emu, cs[0], ca);

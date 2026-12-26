@@ -70,6 +70,12 @@ final class RichFakes {
         m.put("android/service/\"phone\"->getNetworkOperator()Ljava/lang/String;", (s, a) -> "");
         m.put("android/service/\"phone\"->getSimState()I", (s, a) -> 1);
 
+        // FAKELOC=lat,lng: a location hook makes even a fresh Location("gps") report these
+        if (System.getenv("FAKELOC") != null) {
+            String[] ll = System.getenv("FAKELOC").split(",");
+            m.put("android/location/Location->getLatitude()D", (s, a) -> Double.parseDouble(ll[0]));
+            m.put("android/location/Location->getLongitude()D", (s, a) -> Double.parseDouble(ll[1]));
+        }
         // storage
         m.put("android/os/Environment->getDataDirectory()Ljava/io/File;", (s, a) -> h.obj("java/io/File", "/data"));
         m.put("android/os/StatFs-><init>(Ljava/lang/String;)V", (s, a) -> h.obj("android/os/StatFs", a[0]));

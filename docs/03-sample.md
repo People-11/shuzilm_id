@@ -4,13 +4,13 @@
 
 | 项目 | 值 |
 |---|---|
-| 来源 | 酷安官方客户端 16.6.4（versionCode 2609291），arm64-v8a 版本 APK 内的 `lib/arm64-v8a/libdu.so` |
+| 来源 | 酷安官方客户端 16.7.5（versionCode 2612081），arm64-v8a 版本 APK 内的 `lib/arm64-v8a/libdu.so` |
 | 所属 | 北京数字联盟网络科技有限公司「可信 ID SDK」的 native 部分（Java 类 `cn.shuzilm.core.DUHelper` / `Main` / `AIClient`） |
-| SDK 版本串 | `v9.0.1`（payload 字段 `3mS`），上报协议 `v=8.7` |
-| 大小 | 1,417,064 字节 |
-| SHA-256 | `9e08c9323dd1ba439c6232658fee0a9e29283800a1d61bd429747f5bae997d0d` |
-| MD5 | `97313e29420c51d0d8cc6e3a3586889a`（libdu 自己也会算这个值并上报为 `ne8`） |
-| 来源 APK SHA-256 | `9a2be68a5dbb500f40fdd5e183ef36388dec676caaaa23a5a872429ddbba9eff`（`CoolApk-16.6.4-2609291-coolapk-arm64-sign.apk`，APK 本身不随仓库分发） |
+| SDK 版本串 | `v9.0.7`（payload 字段 `3mS`），上报协议 `v=8.7` |
+| 大小 | 1,659,024 字节 |
+| SHA-256 | `bc885958d91dc3feeb4513d5101e735526ba4f43fa078080c954b0cb08ea5adb` |
+| MD5 | `505dd0772f02cb4baf61bb225369cf14`（libdu 自己也会算这个值并上报为 `ne8`） |
+| 来源 APK SHA-256 | `a323890ac9ab9757d3404fc13f8f0cf9f763e1af7e03c1ac6625c3cced77f344`（`CoolApk-16.7.5-2612081-coolapk-arm64-sign.apk`，APK 本身不随仓库分发） |
 
 校验：
 
@@ -23,10 +23,18 @@ md5sum -c MD5SUMS
 保护措施（分析时遇到的，见 [5.1](05-libdu-behavior.md#51-结构与通信)）：
 
 - 绝大部分函数做了 OLLVM 风格的控制流平坦化，分发器里还有基于全局变量的不透明谓词；
-- 字符串全部加密，运行时由 `sub_1143bc` 解密（`out[k] = (b[2k+1] - 1) ^ k`），少数敏感字符串（例如 `/sbin/.magisk`、frida 特征）在栈上逐字节 XOR 拼出；
-- JNI 方法通过 `RegisterNatives` 动态注册，所有操作经过一个总分发函数 `sub_136838`。
+- 字符串全部加密，运行时由 `sub_145cf0` 解密（`out[k] = (b[2k+1] - 1) ^ k`），少数敏感字符串（例如 `/sbin/.magisk`、frida 特征）在栈上逐字节 XOR 拼出；
+- JNI 方法通过 `RegisterNatives` 动态注册，所有操作经过一个总分发函数 `sub_16f010`。
 
 本文中所有 `sub_xxxxx` 都是这个文件里的函数偏移（文件偏移 = 虚拟地址）。换了版本的 libdu.so 偏移都会变，但字段键名（`foO`、`6yY`……）在不同宿主 App 之间应当一致，因为服务器按这些键解析。
+
+本分支对应 v9.0.7。两版之间的主要变化：
+
+- 应用 / 文件检测从汇总结果（`tth`、`nur`、`LAh`、`90P`）改成逐项明细（`0R1`、`Z5q`、`y3z`、`sir`、`xHX` 等），并新增大量模拟器、云手机、Root 特征的文件和包名名单（[5.5](05-libdu-behavior.md#55-环境检测)）；
+- Widevine 设备 ID（`6yY`）从 mdna 移到 d2api / daa；
+- d2api 新增设备状态子对象 `vB2.tD5`，其中包括读取系统日志找 Magisk / su 的 SELinux 拒绝记录、虚拟定位检测等（[5.5](05-libdu-behavior.md#55-环境检测)、[5.6](05-libdu-behavior.md#56-后续上报设备信息全量采集)）；
+- 宿主开始在登录前调用 `getSessionID` 事件，产生 adt 上报和 `ddid` cookie（[5.8](05-libdu-behavior.md#58-事件接口)）；
+- 函数偏移从 v9.0.1 迁移时，用解密字符串、调用关系、写入的字段键和函数布局做了一对一匹配，迁移后全部核对项重新通过 `verify.py`。
 
 ## 3.2 SDK 的 Java 部分
 
@@ -46,7 +54,7 @@ md5sum -c MD5SUMS
 
 ### 当前局限
 
-1. 只覆盖 Coolapk 16.6.4 所带的 libdu v9.0.1；SDK 升级后字段、加密常量和偏移都可能变化。
+1. 只覆盖 Coolapk 16.7.5 所带的 libdu v9.0.7；SDK 升级后字段、加密常量和偏移都可能变化。DuClient 不实现登录时的 `getSessionID` / adt，也不发送 `ddid`。
 2. 只发送最小字段集。服务器对这种“信息很少”的设备会给出什么样的风险评价，我们无法从客户端看到。
 3. 服务器的判定逻辑完全是黑盒。本文对服务端的一切描述都是根据客户端行为和数盟公开资料做的推断，会明确标注。
 4. 部分字段只在特定权限、特定系统版本或特定服务器回包下才会出现，模拟环境里跑不到，见 [5.10](05-libdu-behavior.md#510-没有覆盖到的部分)。

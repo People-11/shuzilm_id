@@ -5,8 +5,8 @@
 # As a module: flow.analyze(data, elf.relative(data), start, end) -> [(call_pc, target, [x0..x4 sources])]
 import sys, re
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
-DEC = 0x1143bc
-NAMES = {0xf07fc: 'putMode', 0xf0378: 'putStr', 0xf220c: 'putInt', 0xf2160: 'putObj', 0xdc4cc: 'free', DEC: 'dec'}
+DEC = 0x145cf0
+NAMES = {0x120fac: "putMode", 0x120b28: "putStr", 0x122980: "putInt", 0x1228d4: "putObj", 0x10d5d0: "free", DEC: 'dec'}
 
 
 def analyze(data, got, START, END):

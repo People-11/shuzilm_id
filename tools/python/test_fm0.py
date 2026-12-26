@@ -1,4 +1,4 @@
-# sub_4afb4 (fM0) under unicorn vs the Kotlin port in DuClient.factoryMac, on random wlan0 / wlan1 / p2p0 MACs
+# sub_5692c (fM0) under unicorn vs the Kotlin port in DuClient.factoryMac, on random wlan0 / wlan1 / p2p0 MACs
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import random, ucall
 def port(sdk, w0, w1, p):
@@ -26,9 +26,9 @@ for n in range(3000):
     sdk = rng.choice([27, 28, 30, 34])
     w0, w1, p = mac(rng, base), mac(rng, base if rng.random() < 0.6 else None), mac(rng, base if rng.random() < 0.6 else None)
     u = ucall.U()
-    u.stub(0x4adb4, lambda u: u.cstr_new(w0)); u.stub(0x13fe10, lambda u: sdk)
-    u.stub(0xc2198, lambda u: u.cstr_new(w1)); u.stub(0xc21b8, lambda u: u.cstr_new(p))
-    r = u.call(0x4afb4, 0x1000, 0x2000)
+    u.stub(0x5672c, lambda u: u.cstr_new(w0)); u.stub(0x1794a4, lambda u: sdk)
+    u.stub(0xe3f2c, lambda u: u.cstr_new(w1)); u.stub(0xe3f4c, lambda u: u.cstr_new(p))
+    r = u.call(0x5692c, 0x1000, 0x2000)
     got = u.cstr(r) if r else None
     exp = port(sdk, w0, w1, p)
     if got != exp:

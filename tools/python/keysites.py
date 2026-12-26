@@ -3,8 +3,8 @@
 # As a module: keysites.key_loads(data, got) -> [(load_pc, string, (put_pc, put_name) or None)]
 import sys, re, bisect
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
-TEXT, TEXT_END = 0x3d6c4, 0x3d6c4 + 0x115308
-PUTS = {0xf07fc: 'putMode', 0xf0378: 'putStr', 0xf220c: 'putInt', 0xf2160: 'putObj'}
+TEXT, TEXT_END = 0x45ef8, 0x18d300
+PUTS = {0x120fac: "putMode", 0x120b28: "putStr", 0x122980: "putInt", 0x1228d4: "putObj"}
 
 
 def dec(data, a):
@@ -17,7 +17,7 @@ def dec(data, a):
 def key_loads(data, got):
     strs = {}
     for slot, tgt in got.items():
-        if 0x157700 <= slot < 0x1583b0 and tgt < len(data):
+        if tgt < len(data):
             s = dec(data, tgt)
             if s and all(32 <= c < 127 for c in s): strs[slot] = s.decode()
     md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)

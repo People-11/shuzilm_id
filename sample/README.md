@@ -2,7 +2,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `libdu.so` | 酷安 16.6.4（2609291）arm64 APK 中的数字联盟可信 ID SDK native 库，v9.0.1 |
+| `libdu.so` | 酷安 16.7.5（2612081）arm64 APK 中的数字联盟可信 ID SDK native 库，v9.0.7 |
 | `DuClient.kt` | 我们用纯 Kotlin 重写的 mdna 注册上报（`apiKey` 已脱敏） |
 | `SHA256SUMS` / `MD5SUMS` | 校验值 |
 

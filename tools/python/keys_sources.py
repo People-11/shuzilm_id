@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
 import elf, flow, funcstr, keysites
 
-PUTS = {0xf07fc: 'putMode', 0xf0378: 'putStr', 0xf220c: 'putInt', 0xf2160: 'putObj'}
+PUTS = {0x120fac: "putMode", 0x120b28: "putStr", 0x122980: "putInt", 0x1228d4: "putObj"}
 
 
 def builders(data, funcs):

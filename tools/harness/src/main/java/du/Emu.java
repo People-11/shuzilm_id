@@ -75,7 +75,16 @@ class Emu extends AndroidARM64Emulator {
                             case 21 -> Long.valueOf(2L);         // PR_GET_SECCOMP: app processes run in filter mode
                             case 39 -> Long.valueOf(0L);         // PR_GET_NO_NEW_PRIVS: zygote has CAP_SYS_ADMIN, so 0
                             default -> null; };
-                        case 78 -> badFdPath(cstr(backend, x1));
+                        case 78 -> { String pth = cstr(backend, x1);
+                                     if (pth.matches("/proc/(self|\\d+)/fd/\\d+")) { // unidbg's stdio / socket files have no getPath(); answer as Android would
+                                         int fd = Integer.parseInt(pth.substring(pth.lastIndexOf('/') + 1));
+                                         AndroidFileIO io = fdMap.get(fd);
+                                         if (io == null) yield -2L;
+                                         String name;
+                                         try { name = io.getPath(); } catch (AbstractMethodError e) { name = io.getClass().getSimpleName().contains("Socket") ? "socket:[" + (40000 + fd) + "]" : "/dev/null"; }
+                                         byte[] nb = name.getBytes();
+                                         backend.mem_write(backend.reg_read(Arm64Const.UC_ARM64_REG_X2).longValue(), nb); yield (long) nb.length; }
+                                     yield badFdPath(pth); }
                         case 203 -> {                            // connect: never reach the outside world; log the target
                             long sa = x1; byte[] b = backend.mem_read(sa, 8);
                             int fam = (b[0] & 0xff) | (b[1] & 0xff) << 8, port = (b[2] & 0xff) << 8 | (b[3] & 0xff);

@@ -21,7 +21,7 @@ pip install capstone==5.0.9 unicorn==2.1.4
 **Java harness**（只有运行时核对需要）。要求 JDK 17 或更新版本、Maven 3.9.x，依赖从 Maven Central 获取。还需要酷安 APK 的签名证书：libdu 会读取宿主签名，harness 要用它来伪装宿主。证书是公开信息，但仓库不分发，请自行从 APK 中提取：
 
 ```sh
-python -I tools/python/apkcert.py CoolApk-16.6.4-2609291-coolapk-arm64-sign.apk tools/harness/coolapk_cert.der
+python -I tools/python/apkcert.py CoolApk-16.7.5-2612081-coolapk-arm64-sign.apk tools/harness/coolapk_cert.der
 cd tools/harness && mvn -q compile dependency:build-classpath -Dmdep.outputFile=cp.txt && cd ../..
 ```
 
@@ -39,9 +39,9 @@ python -I tools/python/verify.py --only E12,E17   # 只查指定的核对项
 
 | 类型 | 检查什么 | 例子 |
 |---|---|---|
-| `static` | 键 K 的值来自函数 X，且 X 解出了指定字符串；可以再限定由哪个上报构造函数写入 | A1：`mbU` 来自 `sub_ac650`，它用到 `com.tencent.mm`、`com.eg.android.AlipayGphone`、`com.tencent.mobileqq` |
-| `str` / `call` | 函数解出了指定字符串 / 以指定参数调用另一个函数 | X13：`sub_11f7f0` 用 `"ZHVzY2Lk"` 调用写 Settings.System 的函数 |
-| `leaf` | 单独运行某个采集函数时，它访问的文件、执行的命令里有指定内容 | E4：`sub_c36e8` 会 `stat('/system/xbin/su')`，并执行 `which su` |
+| `static` | 键 K 的值来自函数 X，且 X 解出了指定字符串；可以再限定由哪个上报构造函数写入 | A1：`mbU` 来自 `sub_c4e30`，它用到 `com.tencent.mm`、`com.eg.android.AlipayGphone`、`com.tencent.mobileqq` |
+| `str` / `call` | 函数解出了指定字符串 / 以指定参数调用另一个函数 | X13：`sub_1522d8` 用 `"ZHVzY2Lk"` 调用写 Settings.System 的函数 |
+| `leaf` | 单独运行某个采集函数时，它访问的文件、执行的命令里有指定内容 | E4：`sub_e5cc0` 会 `stat('/system/xbin/su')`，并执行 `which su` |
 | `run` | 在指定场景下跑一次 harness（伪造已安装的应用、文件或 Hook），键 K 的值等于期望值 | E17：只“安装”LSPosed 时，LAh 解码后是 `00010000` |
 | `read` | harness 日志里出现了指定的读取 | X5：从 Settings.System 读取 `com.baidu.deviceid` |
 | `report` | 在指定场景下跑一次 harness，某类上报（如 mdna）压缩前的明文里出现了全部指定的键 | D1：DuClient 实际发送的 17 个键都在 mdna 里 |

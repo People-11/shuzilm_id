@@ -122,7 +122,10 @@ final class AndroidFakes {
         m.put("android/content/SharedPreferences$Editor->commit()Z", (s, a) -> true);
 
         // Not installed: real PackageManager throws NameNotFoundException (libdu treats any non-null result as "installed")
-        Bridge.Handler notFound = (s, a) -> { vm.throwException(vm.resolveClass("android/content/pm/PackageManager$NameNotFoundException").newObject(null)); return null; };
+        Bridge.Handler notFound = (s, a) -> {
+            DvmObject<?> e = vm.resolveClass("android/content/pm/PackageManager$NameNotFoundException").newObject(String.valueOf(a[0]));
+            vm.addGlobalObject(e); // unidbg drops the ExceptionOccurred ref on ExceptionClear; keep it alive for a later IsInstanceOf
+            vm.throwException(e); return null; };
         // INSTALLED="pkg1,pkg2": other packages that look installed (same fake PackageInfo / ApplicationInfo as ours)
         java.util.Set<String> installed = new java.util.HashSet<>(java.util.List.of(System.getenv().getOrDefault("INSTALLED", "").split(",")));
         installed.add(Harness.PKG);
@@ -167,6 +170,10 @@ final class AndroidFakes {
         // --- Reflection on classes: Class objects are DvmClass ---
         m.put("java/lang/Class->forName(Ljava/lang/String;)Ljava/lang/Class;", (s, a) -> vm.resolveClass(((StringObject) a[0]).getValue().replace('.', '/')));
         m.put("java/lang/Class->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", (s, a) -> vm.resolveClass(((StringObject) a[0]).getValue().replace('.', '/')));
+        // LOADED="org.lsposed.lspd.impl.LSPosedContext,...": classes a ClassLoader has already loaded (a hook framework's, injected)
+        java.util.Set<String> loaded = java.util.Set.of(System.getenv().getOrDefault("LOADED", "").split(","));
+        m.put("java/lang/ClassLoader->findLoadedClass(Ljava/lang/String;)Ljava/lang/Class;", (s, a) ->
+                loaded.contains(((StringObject) a[0]).getValue()) ? vm.resolveClass(((StringObject) a[0]).getValue().replace('.', '/')) : null);
         m.put("java/lang/ClassLoader->loadClass(Ljava/lang/String;)Ljava/lang/Class;", (s, a) -> vm.resolveClass(((StringObject) a[0]).getValue().replace('.', '/')));
         m.put("java/lang/Class->getName()Ljava/lang/String;", (s, a) -> ((DvmClass) s).getClassName().replace('/', '.'));
         m.put("java/lang/Class->getSimpleName()Ljava/lang/String;", (s, a) -> { String n = ((DvmClass) s).getClassName(); return n.substring(n.lastIndexOf('/') + 1); });

@@ -1,8 +1,8 @@
 # libdu field encoding (put modes 2 / 3 / 10), keyed by the report's 2cO time string.
 # usage: duenc.py <2cO> enc|dec <value>...      e.g.  duenc.py 1791105420.764024281 dec bb_p   -> WIFI
 #
-# P = atoi of the last 3 characters of 2cO with '.' dropped (sub_14acbc, stored in data_161704 once per query;
-# 2cO is "%ld.%ld" of clock_gettime(CLOCK_REALTIME), sub_c6df0). From P:
+# P = atoi of the last 3 characters of 2cO with '.' dropped (sub_184594, stored in data_161704 once per query;
+# 2cO is "%ld.%ld" of clock_gettime(CLOCK_REALTIME), sub_eaccc). From P:
 #   shift K   = P % 100 % 57 + 1, applied to each char within printable ASCII 0x20..0x7e (wrapping)
 #   shuffle   = variant (P // 100) % 4
 #   mode 10   = drop the char at n-1-P%10 (n > 9, else the last), checksum MD5_UPPER(str(sum of codes + P%100//10))[:7]
@@ -15,7 +15,7 @@ def p_of(two_co):
 
 def shuffle(s, v):
     n, m = len(s), len(s) // 2
-    if v == 0:  # sub_df720: middle first, then pairs s[n-1-i], s[m-1-i]
+    if v == 0:  # sub_110898: middle first, then pairs s[n-1-i], s[m-1-i]
         return (s[m] if n % 2 else '') + ''.join(s[n - 1 - i] + s[m - 1 - i] for i in range(m))
     if v == 1:  # pairs s[n-1-i], s[i], middle last
         return ''.join(s[n - 1 - i] + s[i] for i in range(m)) + (s[m] if n % 2 else '')

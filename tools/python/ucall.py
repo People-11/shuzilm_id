@@ -1,6 +1,6 @@
 # Call one libdu function under unicorn with Python stubs for libc and for chosen internal functions.
 # Reads sample/libdu.so (env LIBDU overrides).
-# import ucall; u = ucall.U(); u.stub(0x4adb4, lambda u: u.cstr_new("02:11:22:33:44:55")); u.call(0x4afb4, 1, 2)
+# import ucall; u = ucall.U(); u.stub(0x5672c, lambda u: u.cstr_new("02:11:22:33:44:55")); u.call(0x5692c, 1, 2)
 import re, struct, sys
 from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM, UC_HOOK_CODE, UcError
 from unicorn.arm64_const import *

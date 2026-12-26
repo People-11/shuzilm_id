@@ -34,10 +34,10 @@ if sys.argv[5] == 'auto':
     print(f'# auto dispatcher {tgt:#x} state {SREG}')
 else:
     DISPATCH = {int(a, 16) for a in sys.argv[5].split(',')}
-DEC = 0x1143bc
-NAMES = {0xf07fc: 'putMode', 0xf0378: 'putStr', 0xf220c: 'putInt', 0xf2160: 'putObj', 0xdc4cc: 'free', DEC: 'dec',
-         0xf7cd8: 'callObj', 0xf5088: 'jstr2c', 0xf5348: 'delLocal', 0xf3274: 'prefGet', 0xedbfc: 'noPerm',
-         0x13fe10: 'sdkInt', 0xf53f0: 'newStr'}
+DEC = 0x145cf0
+NAMES = {0x120fac: 'putMode', 0x120b28: 'putStr', 0x122980: 'putInt', 0x1228d4: 'putObj', 0x10d5d0: 'free', DEC: 'dec',
+         0x12841c: 'callObj', 0x1257cc: 'jstr2c', 0x125a8c: 'delLocal', 0x1239e8: 'prefGet', 0x11e3d8: 'noPerm',
+         0x1794a4: 'sdkInt', 0x125b34: 'newStr'}
 M32 = 0xffffffff
 
 md = Cs(CS_ARCH_ARM64, CS_MODE_ARM); md.detail = True
@@ -211,7 +211,7 @@ def step(st, pc, events, desc):
                 else: st.set(d, None)
             elif isinstance(bv, tuple) and bv[0] == 'gotp':
                 t = bv[1] + mem.disp
-                s = dec(t) if t < 0x157000 else None
+                s = dec(t) if t < 0x191000 else None
                 st.set(d, ('str', s) if s else 0)  # data globals: OLLVM opaque x / y -> 0
             else:
                 st.set(d, None)
